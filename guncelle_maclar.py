@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Taraftarium24 Otomatik Maç Programı ve Sitemap Güncelleyici (GitHub Actions Uyumlu)
-- Ücretsiz ESPN public scoreboard API'den (API key gerektirmez) günün maçlarını çeker.
-- Bulunduğu repodaki index.html maç programını, tüm dateModified ve sitemap.xml lastmod tarihlerini günceller.
+Taraftarium24 Otomatik Giriş Linki, Maç Programı ve Sitemap Güncelleyici
+- giris-linki.txt içindeki tek satırlık adresi okuyup tüm HTML sayfalarındaki
+  data-giris="true" butonlarına otomatik uygular.
+- Ücretsiz ESPN public scoreboard API'den günün maçlarını çeker.
+- Tüm HTML'lerdeki JSON-LD dateModified ve sitemap.xml lastmod tarihlerini günceller.
 """
 
 import argparse
@@ -25,6 +27,18 @@ LEAGUES = [
     ("Bundesliga", "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard"),
     ("NBA", "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"),
 ]
+
+
+def read_watch_url(override=None):
+    if override:
+        return override.strip()
+    link_file = REPO_DIR / "giris-linki.txt"
+    if link_file.exists():
+        for line in link_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("http://") or line.startswith("https://"):
+                return line
+    return "https://taraftarium1095.xyz/"
 
 
 def fetch_matches(limit=10):
@@ -57,7 +71,7 @@ def render_schedule_html(matches, watch_url):
             f'            <span class="schedule-time">{html.escape(time_label)}</span>\n'
             f'            <span class="schedule-league">{html.escape(league)}</span>\n'
             f'            <span class="schedule-match">{html.escape(name)}</span>\n'
-            f'            <a href="{html.escape(watch_url)}" class="schedule-btn" target="_blank" rel="noopener noreferrer">Canlı İzle</a>\n'
+            f'            <a href="{html.escape(watch_url)}" class="schedule-btn" target="_blank" rel="noopener noreferrer" data-giris="true">Canlı İzle</a>\n'
             f'          </div>'
         )
     return (
@@ -69,14 +83,19 @@ def render_schedule_html(matches, watch_url):
     )
 
 
+def replace_giris_links(text, watch_url):
+    def _repl(match):
+        tag = match.group(0)
+        return re.sub(r'href="[^"]+"', f'href="{watch_url}"', tag, count=1)
+    return re.sub(r'<a\b[^>]*\bdata-giris="true"[^>]*>', _repl, text)
+
+
 def update_repo(watch_url=None):
     today = datetime.date.today().isoformat()
+    watch_url = read_watch_url(watch_url)
     idx_path = REPO_DIR / "index.html"
 
-    if not watch_url and idx_path.exists():
-        m = re.search(r'href="(https://taraftarium[^"]+)"', idx_path.read_text(encoding="utf-8"))
-        watch_url = m.group(1) if m else "https://taraftarium1095.xyz/"
-
+    # 1. Maç programını çek ve güncelle
     matches = fetch_matches(limit=10)
     if matches and idx_path.exists():
         block = render_schedule_html(matches, watch_url)
@@ -85,15 +104,19 @@ def update_repo(watch_url=None):
         new_content, count = pattern.subn(block, content)
         if count:
             idx_path.write_text(new_content, encoding="utf-8")
-            print(f"[OK] {len(matches)} maç güncellendi -> {idx_path}")
+            print(f"[OK] {len(matches)} maç güncellendi")
 
+    # 2. Tüm HTML sayfalarındaki data-giris="true" linklerini ve dateModified tarihini güncelle
+    updated_pages = 0
     for html_file in REPO_DIR.rglob("*.html"):
         text = html_file.read_text(encoding="utf-8")
+        text = replace_giris_links(text, watch_url)
         text = re.sub(r'"dateModified":\s*"\d{4}-\d{2}-\d{2}"', f'"dateModified": "{today}"', text)
-        if watch_url:
-            text = re.sub(r'https://taraftarium\d+\.xyz/', watch_url, text)
         html_file.write_text(text, encoding="utf-8")
+        updated_pages += 1
+    print(f"[OK] {updated_pages} sayfada giriş linki ({watch_url}) ve tarih ({today}) güncellendi")
 
+    # 3. sitemap.xml lastmod güncelle
     sm = REPO_DIR / "sitemap.xml"
     if sm.exists():
         sm_text = sm.read_text(encoding="utf-8")
@@ -103,7 +126,7 @@ def update_repo(watch_url=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Taraftarium24 otomatik maç programı güncelleyici")
-    parser.add_argument("--giris-linki", help="Yeni aktif Canlı Maç Girişi linki (opsiyonel)")
+    parser = argparse.ArgumentParser(description="Taraftarium24 otomatik güncelleyici")
+    parser.add_argument("--giris-linki", help="giris-linki.txt yerine kullanılacak yeni link")
     args = parser.parse_args()
     update_repo(watch_url=args.giris_linki)
