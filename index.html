@@ -581,6 +581,73 @@
       line-height: 1.6;
     }
 
+    .league-link {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #93c5fd;
+    }
+
+    .league-link:hover {
+      color: #ffffff;
+    }
+
+    /* Schedule Table */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schedule-row {
+      display: grid;
+      grid-template-columns: 110px 150px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .schedule-time {
+      font-size: 13px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .schedule-league {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .schedule-match {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .schedule-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--brand-soft);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    .schedule-btn:hover {
+      background-color: var(--brand);
+      color: #ffffff;
+    }
+
     /* Editorial Article Grid */
     .article-grid {
       display: grid;
@@ -775,6 +842,14 @@
       .league-grid {
         grid-template-columns: 1fr;
       }
+      .schedule-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .schedule-btn {
+        width: 100%;
+        margin-top: 6px;
+      }
       .section {
         padding: 36px 0;
       }
@@ -796,10 +871,12 @@
         </picture>
       </a>
 
-      <nav class="top-nav" aria-label="Sayfa İçi Menü">
-        <a href="#ligler">Ligler ve Sporlar</a>
-        <a href="#hakkinda">Platform Hakkında</a>
-        <a href="#sss">Sıkça Sorulan Sorular</a>
+      <nav class="top-nav" aria-label="Ana Menü">
+        <a href="/super-lig-canli-izle/">Süper Lig</a>
+        <a href="/sampiyonlar-ligi-canli-izle/">Şampiyonlar Ligi</a>
+        <a href="/basketbol-canli-izle/">Basketbol</a>
+        <a href="/guncel-giris/">Güncel Giriş</a>
+        <a href="#sss">S.S.S.</a>
       </nav>
 
       <a href="https://taraftarium1095.xyz/" class="header-cta" target="_blank" rel="noopener noreferrer">
@@ -949,6 +1026,7 @@
               <span class="league-tag">Futbol</span>
             </div>
             <p>Derbiler, şampiyonluk yarışındaki kritik karşılaşmalar, Ziraat Türkiye Kupası ve TFF 1. Lig maçları canlı olarak yayınlanır.</p>
+            <a href="/super-lig-canli-izle/" class="league-link">Süper Lig Yayın Rehberi &#8594;</a>
           </article>
 
           <article class="league-card">
@@ -957,6 +1035,7 @@
               <span class="league-tag">Avrupa</span>
             </div>
             <p>Şampiyonlar Ligi, UEFA Avrupa Ligi ve Konferans Ligi'ndeki temsilcilerimizin ve Avrupa devlerinin tüm grup ile eleme maçları.</p>
+            <a href="/sampiyonlar-ligi-canli-izle/" class="league-link">Şampiyonlar Ligi Rehberi &#8594;</a>
           </article>
 
           <article class="league-card">
@@ -965,6 +1044,7 @@
               <span class="league-tag">Futbol</span>
             </div>
             <p>İngiltere Premier League, İspanya La Liga, İtalya Serie A, Almanya Bundesliga ve Fransa Ligue 1 karşılaşmaları HD seçeneklerle sunulur.</p>
+            <a href="/guncel-giris/" class="league-link">Güncel Giriş Adresi &#8594;</a>
           </article>
 
           <article class="league-card">
@@ -973,6 +1053,7 @@
               <span class="league-tag">Basketbol</span>
             </div>
             <p>Turkish Airlines EuroLeague, Türkiye Basketbol Süper Ligi ve gece seansındaki NBA müsabakaları kesintisiz yayın akışında yer alır.</p>
+            <a href="/basketbol-canli-izle/" class="league-link">Basketbol Yayın Rehberi &#8594;</a>
           </article>
 
           <article class="league-card">
@@ -991,6 +1072,45 @@
             <p>Maç saatleri dışında da spor haberleri, maç önü analiz programları, gol özetleri ve stüdyo yayınlarına gün boyu ulaşabilirsiniz.</p>
           </article>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="program" aria-labelledby="program-baslik">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Güncel Program</span>
+          <h2 id="program-baslik">Günün ve Haftanın Öne Çıkan Maçları</h2>
+          <p>Yayın kanalları karşılaşmaların başlama saatinden 15 dakika önce Canlı Maç Girişi ekranında aktif olur.</p>
+        </div>
+
+        <!-- MAC_PROGRAMI_BASLA -->
+        <div class="schedule-list">
+          <div class="schedule-row">
+            <span class="schedule-time">Hafta Sonu</span>
+            <span class="schedule-league">Trendyol Süper Lig</span>
+            <span class="schedule-match">Süper Lig Haftanın Tüm Karşılaşmaları (HD Çoklu Sunucu)</span>
+            <a href="https://taraftarium1095.xyz/" class="schedule-btn" target="_blank" rel="noopener noreferrer">Canlı İzle</a>
+          </div>
+          <div class="schedule-row">
+            <span class="schedule-time">Salı - Perşembe</span>
+            <span class="schedule-league">UEFA Kupaları</span>
+            <span class="schedule-match">Şampiyonlar Ligi, Avrupa Ligi ve Konferans Ligi Maçları</span>
+            <a href="https://taraftarium1095.xyz/" class="schedule-btn" target="_blank" rel="noopener noreferrer">Canlı İzle</a>
+          </div>
+          <div class="schedule-row">
+            <span class="schedule-time">Her Gün</span>
+            <span class="schedule-league">Avrupa Ligleri</span>
+            <span class="schedule-match">Premier League, La Liga, Serie A ve Bundesliga Yayın Akışı</span>
+            <a href="https://taraftarium1095.xyz/" class="schedule-btn" target="_blank" rel="noopener noreferrer">Canlı İzle</a>
+          </div>
+          <div class="schedule-row">
+            <span class="schedule-time">Akşam &amp; Gece</span>
+            <span class="schedule-league">EuroLeague &amp; NBA</span>
+            <span class="schedule-match">Temsilcilerimizin EuroLeague ve NBA Gece Seansı Maçları</span>
+            <a href="https://taraftarium1095.xyz/" class="schedule-btn" target="_blank" rel="noopener noreferrer">Canlı İzle</a>
+          </div>
+        </div>
+        <!-- MAC_PROGRAMI_BITIS -->
       </div>
     </section>
 
@@ -1099,11 +1219,12 @@
         </div>
 
         <div class="footer-col">
-          <h2>Sayfa Bölümleri</h2>
+          <h2>Yayın Kategorileri</h2>
           <ul class="footer-links">
-            <li><a href="#ligler">Ligler ve Sporlar</a></li>
-            <li><a href="#hakkinda">Platform Hakkında</a></li>
-            <li><a href="#sss">Sıkça Sorulan Sorular</a></li>
+            <li><a href="/super-lig-canli-izle/">Süper Lig Canlı İzle</a></li>
+            <li><a href="/sampiyonlar-ligi-canli-izle/">Şampiyonlar Ligi Canlı İzle</a></li>
+            <li><a href="/basketbol-canli-izle/">Basketbol Canlı İzle</a></li>
+            <li><a href="/guncel-giris/">Güncel Giriş Adresi</a></li>
           </ul>
         </div>
 
