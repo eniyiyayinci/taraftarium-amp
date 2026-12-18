@@ -1,0 +1,22 @@
+{
+  "name": "Taraftarium24 - Canlı Maç İzle",
+  "short_name": "Taraftarium24",
+  "description": "Ücretsiz HD canlı maç yayınları ve güncel giriş rehberi.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "870x147",
+      "type": "image/png"
+    }
+  ]
+}
