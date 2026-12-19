@@ -3,7 +3,7 @@
 Taraftarium24 Otomatik Giriş Linki, Maç Programı ve Sitemap Güncelleyici
 - giris-linki.txt içindeki tek satırlık adresi okuyup tüm HTML sayfalarındaki
   data-giris="true" butonlarına otomatik uygular.
-- Ücretsiz ESPN public scoreboard API'den günün maçlarını çeker.
+- BBC Sport ücretsiz public fikstür API'sinden günün maçlarını çeker.
 - Tüm HTML'lerdeki JSON-LD dateModified ve sitemap.xml lastmod tarihlerini günceller.
 """
 
@@ -16,16 +16,18 @@ import urllib.request
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent
+TR_TZ = datetime.timezone(datetime.timedelta(hours=3))
 
-LEAGUES = [
-    ("Trendyol Süper Lig", "https://site.api.espn.com/apis/site/v2/sports/soccer/tur.1/scoreboard"),
-    ("UEFA Şampiyonlar Ligi", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard"),
-    ("UEFA Avrupa Ligi", "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.europa/scoreboard"),
-    ("Premier League", "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"),
-    ("La Liga", "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard"),
-    ("Serie A", "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/scoreboard"),
-    ("Bundesliga", "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/scoreboard"),
-    ("NBA", "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"),
+LEAGUE_MAP = [
+    ("Turkish Süper Lig", "Trendyol Süper Lig", 1),
+    ("UEFA Champions League", "UEFA Şampiyonlar Ligi", 2),
+    ("UEFA Europa League", "UEFA Avrupa Ligi", 3),
+    ("UEFA Conference League", "UEFA Konferans Ligi", 4),
+    ("Premier League", "Premier League", 5),
+    ("Spanish La Liga", "La Liga", 6),
+    ("Italian Serie A", "Serie A", 7),
+    ("German Bundesliga", "Bundesliga", 8),
+    ("French Ligue 1", "Ligue 1", 9),
 ]
 
 
@@ -42,29 +44,47 @@ def read_watch_url(override=None):
 
 
 def fetch_matches(limit=10):
-    tr_tz = datetime.timezone(datetime.timedelta(hours=3))
+    today_iso = datetime.datetime.now(TR_TZ).date().isoformat()
+    url = (
+        "https://web-cdn.api.bbci.co.uk/wc-poll-data/container/sport-data-scores-fixtures"
+        f"?selectedEndDate={today_iso}&selectedStartDate={today_iso}&todayDate={today_iso}"
+        "&urn=urn%3Abbc%3Asportsdata%3Afootball%3Atournament-collection%3Acollated&useSdApi=false"
+    )
     matches = []
-    for league_name, url in LEAGUES:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            for ev in data.get("events", [])[:3]:
-                name = ev.get("name", "")
-                date_str = ev.get("date", "")
-                if not name or not date_str:
-                    continue
-                if " at " in name:
-                    away, home = name.split(" at ", 1)
-                    name = f"{home.strip()} - {away.strip()}"
-                else:
-                    name = re.sub(r"\s+vs\.?\s+", " - ", name)
-                dt = datetime.datetime.fromisoformat(date_str.replace("Z", "+00:00")).astimezone(tr_tz)
-                matches.append((dt, league_name, name))
-        except Exception:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:
+        print(f"[UYARI] Maç verisi alınamadı: {exc}")
+        return []
+
+    for group in data.get("eventGroups", []):
+        label = group.get("displayLabel", "")
+        matched = None
+        for eng, tr_name, prio in LEAGUE_MAP:
+            if label.lower() == eng.lower():
+                matched = (tr_name, prio)
+                break
+        if not matched:
             continue
-    matches.sort(key=lambda x: x[0])
-    return matches[:limit]
+
+        tr_league, prio = matched
+        for sg in group.get("secondaryGroups", []):
+            for ev in sg.get("events", []):
+                home = (ev.get("home") or {}).get("fullName", "").strip()
+                away = (ev.get("away") or {}).get("fullName", "").strip()
+                iso_ts = (ev.get("date") or {}).get("iso", "")
+                if not home or not away or not iso_ts:
+                    continue
+                try:
+                    dt = datetime.datetime.fromisoformat(iso_ts.replace("Z", "+00:00")).astimezone(TR_TZ)
+                except ValueError:
+                    continue
+                matches.append((prio, dt, tr_league, f"{home} - {away}"))
+
+    matches.sort(key=lambda x: (x[0], x[1], x[3]))
+    return [(dt, league, name) for _, dt, league, name in matches[:limit]]
 
 
 def render_schedule_html(matches, watch_url):
@@ -96,7 +116,7 @@ def replace_giris_links(text, watch_url):
 
 
 def update_repo(watch_url=None):
-    today = datetime.date.today().isoformat()
+    today = datetime.datetime.now(TR_TZ).date().isoformat()
     watch_url = read_watch_url(watch_url)
     idx_path = REPO_DIR / "index.html"
 
@@ -104,12 +124,16 @@ def update_repo(watch_url=None):
     matches = fetch_matches(limit=10)
     if matches and idx_path.exists():
         block = render_schedule_html(matches, watch_url)
-        pattern = re.compile(r'        <!-- MAC_PROGRAMI_BASLA -->.*?<!-- MAC_PROGRAMI_BITIS -->', re.S)
+        pattern = re.compile(r'[ \t]*<!-- MAC_PROGRAMI_BASLA -->.*?<!-- MAC_PROGRAMI_BITIS -->', re.S)
         content = idx_path.read_text(encoding="utf-8")
         new_content, count = pattern.subn(block, content)
         if count:
             idx_path.write_text(new_content, encoding="utf-8")
             print(f"[OK] {len(matches)} maç güncellendi")
+        else:
+            print("[UYARI] index.html içinde MAC_PROGRAMI işaretçisi bulunamadı")
+    else:
+        print("[UYARI] Bugün için listelenecek maç bulunamadı")
 
     # 2. Tüm HTML sayfalarındaki data-giris="true" linklerini ve dateModified tarihini güncelle
     updated_pages = 0
