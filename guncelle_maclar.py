@@ -54,6 +54,11 @@ def fetch_matches(limit=10):
                 date_str = ev.get("date", "")
                 if not name or not date_str:
                     continue
+                if " at " in name:
+                    away, home = name.split(" at ", 1)
+                    name = f"{home.strip()} - {away.strip()}"
+                else:
+                    name = re.sub(r"\s+vs\.?\s+", " - ", name)
                 dt = datetime.datetime.fromisoformat(date_str.replace("Z", "+00:00")).astimezone(tr_tz)
                 matches.append((dt, league_name, name))
         except Exception:
