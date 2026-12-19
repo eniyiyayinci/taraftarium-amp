@@ -43,7 +43,7 @@ def read_watch_url(override=None):
     return "https://taraftarium1095.xyz/"
 
 
-def fetch_matches(limit=10):
+def fetch_matches(limit=None):
     today_iso = datetime.datetime.now(TR_TZ).date().isoformat()
     url = (
         "https://web-cdn.api.bbci.co.uk/wc-poll-data/container/sport-data-scores-fixtures"
@@ -84,7 +84,8 @@ def fetch_matches(limit=10):
                 matches.append((prio, dt, tr_league, f"{home} - {away}"))
 
     matches.sort(key=lambda x: (x[0], x[1], x[3]))
-    return [(dt, league, name) for _, dt, league, name in matches[:limit]]
+    selected = matches if limit is None else matches[:limit]
+    return [(dt, league, name) for _, dt, league, name in selected]
 
 
 def render_schedule_html(matches, watch_url):
@@ -121,7 +122,7 @@ def update_repo(watch_url=None):
     idx_path = REPO_DIR / "index.html"
 
     # 1. Maç programını çek ve güncelle
-    matches = fetch_matches(limit=10)
+    matches = fetch_matches()
     if matches and idx_path.exists():
         block = render_schedule_html(matches, watch_url)
         pattern = re.compile(r'[ \t]*<!-- MAC_PROGRAMI_BASLA -->.*?<!-- MAC_PROGRAMI_BITIS -->', re.S)
